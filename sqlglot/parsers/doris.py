@@ -231,6 +231,21 @@ class DorisParser(MySQLParser):
     def _parse_build_property(self) -> exp.BuildProperty:
         return self.expression(exp.BuildProperty(this=self._parse_var(upper=True)))
 
+    def _parse_alter(self) -> exp.Alter | exp.Command:
+        index = self._index
+
+        if (
+            self._match_text_seq("TABLE")
+            and (table := self._parse_table(schema=True))
+            and self._match_text_seq("MODIFY", "COMMENT")
+            and (comment := self._parse_string())
+            and not self._curr
+        ):
+            return self.expression(exp.Comment(this=table, kind="TABLE", expression=comment))
+
+        self._retreat(index)
+        return super()._parse_alter()
+
     def _parse_refresh_property(self) -> exp.RefreshTriggerProperty:
         method = self._parse_var(upper=True)
 

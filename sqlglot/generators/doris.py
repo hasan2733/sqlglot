@@ -614,6 +614,22 @@ class DorisGenerator(MySQLGenerator):
         "year",
     }
 
+    def comment_sql(self, expression: exp.Comment) -> str:
+        if expression.args.get("kind") == "TABLE":
+            return f"ALTER TABLE {self.sql(expression, 'this')} MODIFY COMMENT {self.sql(expression, 'expression')}"
+
+        if expression.args.get("kind") == "COLUMN":
+            column = expression.this
+            db = self.sql(column, "db")
+            table = self.sql(column, "table")
+            table_sql = f"{db}.{table}" if db else table
+            return (
+                f"ALTER TABLE {table_sql} MODIFY COLUMN {self.sql(column, 'this')} "
+                f"COMMENT {self.sql(expression, 'expression')}"
+            )
+
+        return super().comment_sql(expression)
+
     def join_sql(self, expression: exp.Join, join_op: str | None = None) -> str:
         if expression.is_semi_or_anti_join and not expression.side:
             expression.set("side", "LEFT")

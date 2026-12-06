@@ -597,6 +597,26 @@ class TestDoris(Validator):
             },
         )
 
+    def test_comment(self):
+        self.validate_identity("ALTER TABLE db.t MODIFY COMMENT 'table desc'")
+        self.validate_identity("ALTER TABLE db.t MODIFY COLUMN a COMMENT 'col desc'")
+        self.assertEqual(
+            exp.Comment(
+                this=exp.to_table("db.t"),
+                kind="TABLE",
+                expression=exp.Literal.string("table desc"),
+            ).sql("doris"),
+            "ALTER TABLE db.t MODIFY COMMENT 'table desc'",
+        )
+        self.assertEqual(
+            exp.Comment(
+                this=exp.column("a", "t", "db"),
+                kind="COLUMN",
+                expression=exp.Literal.string("col desc"),
+            ).sql("doris"),
+            "ALTER TABLE db.t MODIFY COLUMN a COMMENT 'col desc'",
+        )
+
     def test_materialized_view_properties(self):
         # BUILD modes
         self.validate_identity("CREATE MATERIALIZED VIEW mv BUILD IMMEDIATE AS SELECT 1")
