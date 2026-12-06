@@ -246,3 +246,23 @@ class DorisParser(MySQLParser):
                 method=method, kind=kind, every=every, unit=unit, starts=starts
             )
         )
+
+    def _parse_refresh(self) -> exp.Refresh | exp.Command:
+        if not self._match_text_seq("MATERIALIZED", "VIEW"):
+            return super()._parse_refresh()
+
+        # _parse_table would read PARTITIONS as a partition selection, so parse
+        # the table parts directly like StarRocks does
+        # https://doris.apache.org/docs/sql-manual/sql-statements/table-and-view/async-materialized-view/REFRESH-MATERIALIZED-VIEW
+        this = self._parse_table_parts()
+
+        partitions = None
+        mode = None
+        if self._match_text_seq("PARTITIONS"):
+            partitions = self._parse_wrapped_csv(self._parse_id_var)
+        elif self._match_texts(("AUTO", "COMPLETE")):
+            mode = self._prev.text.upper()
+
+        return self.expression(
+            exp.Refresh(this=this, kind="MATERIALIZED VIEW", mode=mode, partitions=partitions)
+        )

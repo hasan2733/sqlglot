@@ -35,6 +35,15 @@ class DorisGenerator(MySQLGenerator):
         analyzer = self.sql(expression, "analyzer")
         return f"{sql} USING ANALYZER {analyzer}" if analyzer else sql
 
+    def refresh_sql(self, expression: exp.Refresh) -> str:
+        this = self.sql(expression, "this")
+        kind = "" if isinstance(expression.this, exp.Literal) else f"{expression.text('kind')} "
+        mode = self.sql(expression, "mode")
+        mode = f" {mode}" if mode else ""
+        partitions = self.expressions(expression, key="partitions", flat=True)
+        partitions = f" PARTITIONS({partitions})" if partitions else ""
+        return f"REFRESH {kind}{this}{mode}{partitions}"
+
     ARRAY_SIZE_NAME = "ARRAY_SIZE"
     LAST_DAY_SUPPORTS_DATE_PART = False
     NULL_ORDERING_SUPPORTED: bool | None = True

@@ -613,3 +613,9 @@ class TestDoris(Validator):
         self.validate_identity(
             "CREATE MATERIALIZED VIEW mv BUILD DEFERRED REFRESH AUTO ON SCHEDULE EVERY 10 MINUTE AS SELECT 1"
         )
+
+    def test_refresh_materialized_view(self):
+        self.validate_identity("REFRESH MATERIALIZED VIEW db.mv AUTO")
+        self.validate_identity("REFRESH MATERIALIZED VIEW db.mv COMPLETE")
+        self.validate_identity("REFRESH MATERIALIZED VIEW db.mv PARTITIONS(p1, p2)")
+        self.validate_identity("REFRESH MATERIALIZED VIEW db.mv")
